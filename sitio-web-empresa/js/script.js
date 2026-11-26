@@ -72,15 +72,15 @@ if (!localStorage.getItem('ff_pedidos')) {
   const activa = { 'detalle-plato.html': 'menu.html' }[PAGINA] || PAGINA;
   const li = (h, t) => `<li class="nav-item"><a class="nav-link ${activa === h ? 'active' : ''}" href="${h}">${t}</a></li>`;
   const cocina = s && ['cocina', 'admin'].includes(s.rol) ? li('cocina.html', 'Cocina') : '';
+  const panelAdmin = s && s.rol === 'admin' ? li('admin.html', 'Panel admin') : '';
   const btnCerrarNav = s ? `<li class="nav-item ms-lg-2 mt-2 mt-lg-0"><button type="button" class="btn btn-outline-light btn-sm" id="btnSalirNav">Cerrar sesión</button></li>` : '';
   $('navbar-ff').innerHTML = `
   <nav class="navbar navbar-expand-lg bg-dark" data-bs-theme="dark"><div class="container">
     <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="index.html"><span class="bg-primary rounded px-2 fs-6">🍔</span> FASTFOOD</a>
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menuPrincipal" aria-controls="menuPrincipal" aria-expanded="false" aria-label="Mostrar navegación"><span class="navbar-toggler-icon"></span></button>
     <div class="collapse navbar-collapse" id="menuPrincipal"><ul class="navbar-nav ms-auto align-items-lg-center">
-      ${li('index.html', 'Inicio')}${li('menu.html', 'Menú')}${li('reserva.html', 'Reservas')}${li('galeria.html', 'Galería')}${li('cuenta.html', s ? esc(s.nombre) : 'Mi cuenta')}${cocina}
+      ${li('index.html', 'Inicio')}${li('menu.html', 'Menú')}${li('reserva.html', 'Reservas')}${li('galeria.html', 'Galería')}${li('cuenta.html', s ? esc(s.nombre) : 'Mi cuenta')}${cocina}${panelAdmin}
       <li class="nav-item"><a class="nav-link ${activa === 'carrito.html' ? 'active' : ''}" href="carrito.html">🛒 <span class="badge text-bg-primary rounded-pill" id="contadorCarrito">0</span></a></li>
-      <li class="nav-item ms-lg-3"><a class="btn btn-primary btn-sm" href="admin.html">Panel admin</a></li>
       ${btnCerrarNav}
     </ul></div></div></nav>`;
   if ($('btnSalirNav')) $('btnSalirNav').onclick = cerrarSesion;
@@ -93,7 +93,7 @@ if (!localStorage.getItem('ff_pedidos')) {
     <div class="col-md-3"><strong>Contacto</strong><ul class="list-unstyled small text-secondary mt-2">
       <li>Mocoa, Putumayo</li><li><a class="${a}" href="contacto.html">contacto@fastfood.com</a></li><li>Lun–Dom · 11am–10pm</li></ul></div>
     <div class="col-md-3"><strong>Acceso</strong><ul class="list-unstyled small mt-2">
-      <li><a class="${a}" href="cuenta.html">Mi cuenta</a></li><li><a class="${a}" href="admin.html">Panel administrativo</a></li></ul></div>
+      <li><a class="${a}" href="cuenta.html">Mi cuenta</a></li></ul></div>
   </div><p class="text-center small text-secondary mt-4 mb-0">© 2026 Fastfood - Todos los derechos reservados.</p></div></footer>`;
 })();
 
