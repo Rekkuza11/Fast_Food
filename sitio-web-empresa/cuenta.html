@@ -24,32 +24,37 @@
         </section>
 
         <section class="container py-5">
-            <div id="msgCuenta"></div>
+            <div id="msgCuenta" role="alert" aria-live="polite"></div>
 
             <!-- Sin sesión -->
             <div id="vistaAcceso" class="row justify-content-center">
                 <div class="col-md-8 col-lg-6">
                     <div class="card border-0 shadow-sm p-4">
                         <ul class="nav nav-tabs mb-4" role="tablist">
-                            <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabLogin" type="button">Iniciar sesión</button></li>
-                            <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabRegistro" type="button">Registrarme</button></li>
+                            <li class="nav-item"><button class="nav-link active" id="btnTabLogin" data-bs-toggle="tab" data-bs-target="#tabLogin" type="button">Iniciar sesión</button></li>
+                            <li class="nav-item"><button class="nav-link" id="btnTabRegistro" data-bs-toggle="tab" data-bs-target="#tabRegistro" type="button">Registrarme</button></li>
                         </ul>
                         <div class="tab-content">
                             <div class="tab-pane fade show active" id="tabLogin">
-                                <form id="formLogin">
-                                    <div class="mb-3"><label class="form-label" for="correoLogin">Correo electrónico</label><input type="email" id="correoLogin" class="form-control" required></div>
+                                <form id="formLogin" novalidate>
+                                    <div class="mb-3"><label class="form-label" for="correoLogin">Correo electrónico</label><input type="email" id="correoLogin" class="form-control" placeholder="usuario@fastfood.com" required></div>
                                     <div class="mb-3"><label class="form-label" for="claveLogin">Contraseña</label><input type="password" id="claveLogin" class="form-control" required></div>
-                                    <button class="btn btn-primary w-100">Entrar</button>
+                                    <button type="submit" id="btnLoginSubmit" class="btn btn-primary w-100">Entrar</button>
                                 </form>
-                                <p class="small text-secondary mt-3 mb-0">Usuarios de prueba (clave 1234): cliente@fastfood.com · cocina@fastfood.com · admin@fastfood.com</p>
+                                <div class="small text-secondary mt-3 mb-0 border-top pt-3">
+                                    <strong class="d-block mb-1">Usuarios de prueba:</strong>
+                                    <div>Cliente: <code>cliente@fastfood.com</code> / <code>Cliente123*</code></div>
+                                    <div>Cocina: <code>cocina@fastfood.com</code> / <code>Cocina123*</code></div>
+                                    <div>Admin: <code>admin@fastfood.com</code> / <code>Admin123*</code></div>
+                                </div>
                             </div>
                             <div class="tab-pane fade" id="tabRegistro">
                                 <form id="formRegistro" novalidate>
                                     <div class="mb-3"><label class="form-label" for="nombreReg">Nombre completo</label><input type="text" id="nombreReg" class="form-control" required></div>
                                     <div class="mb-3"><label class="form-label" for="correoReg">Correo electrónico</label><input type="email" id="correoReg" class="form-control" required></div>
-                                    <div class="mb-3"><label class="form-label" for="telReg">Teléfono</label><input type="tel" id="telReg" class="form-control" required></div>
+                                    <div class="mb-3"><label class="form-label" for="telReg">Teléfono (opcional)</label><input type="tel" id="telReg" class="form-control"></div>
                                     <div class="mb-3"><label class="form-label" for="claveReg">Contraseña (mín. 4 caracteres)</label><input type="password" id="claveReg" class="form-control" minlength="4" required></div>
-                                    <button class="btn btn-primary w-100">Crear cuenta</button>
+                                    <button type="submit" id="btnRegSubmit" class="btn btn-primary w-100">Crear cuenta</button>
                                 </form>
                             </div>
                         </div>
@@ -65,7 +70,7 @@
                             <h2 class="h5 fw-bold" id="saludoCuenta"></h2>
                             <ul class="small text-secondary ps-3" id="datosCuenta"></ul>
                             <div id="accesosRol" class="mb-3"></div>
-                            <button class="btn btn-outline-dark btn-sm" id="btnSalir">Cerrar sesión</button>
+                            <button class="btn btn-outline-dark btn-sm" id="btnSalir" type="button">Cerrar sesión</button>
                         </div>
                     </div>
                     <div class="col-lg-8">

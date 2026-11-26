@@ -3,13 +3,23 @@
    únicamente si el elemento que necesita existe en la página actual. */
 
 /* ---------- Utilidades ---------- */
+const API_URL = 'http://localhost:3000';
 const $ = id => document.getElementById(id);
 const moneda = n => Number(n).toLocaleString('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 });
 const leer = (k, def) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? def; } catch { return def; } };
 const guardar = (k, v) => localStorage.setItem(k, JSON.stringify(v));
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const sesion = () => leer('ff_sesion', null);
-const getMenu = () => leer('ff_menu', MENU);
+const sesion = () => { try { return JSON.parse(sessionStorage.getItem('usuarioActivo')); } catch { return null; } };
+const guardarSesion = u => sessionStorage.setItem('usuarioActivo', JSON.stringify(u));
+const cerrarSesion = () => { sessionStorage.removeItem('usuarioActivo'); location.href = 'cuenta.html'; };
+const getMenu = () => {
+  const guardado = leer('ff_menu', MENU);
+  return guardado.map(item => {
+    if (item.imagen) return item;
+    const base = MENU.find(m => m.id === item.id);
+    return base ? { ...item, imagen: base.imagen } : item;
+  });
+};
 const getMesas = () => leer('ff_mesas', MESAS);
 const PAGINA = location.pathname.split('/').pop() || 'index.html';
 
@@ -26,9 +36,13 @@ function aviso(msg) {
 
 function proteger(roles) {
   const s = sesion();
-  if (!s || !roles.includes(s.rol)) { location.href = 'cuenta.html'; return false; }
+  if (!s || !roles.includes(s.rol)) { location.replace('cuenta.html'); return false; }
   return true;
 }
+
+// Protección inmediata de rutas restringidas
+if (PAGINA === 'admin.html') proteger(['admin']);
+if (PAGINA === 'cocina.html') proteger(['cocina', 'admin']);
 
 const ESTADOS = {
   pendiente: ['Pendiente', 'danger'], preparacion: ['En preparación', 'warning'],
@@ -37,7 +51,6 @@ const ESTADOS = {
 const badgeEstado = e => `<span class="badge text-bg-${ESTADOS[e][1]}">${ESTADOS[e][0]}</span>`;
 
 /* ---------- Datos iniciales (una sola vez) ---------- */
-if (!localStorage.getItem('ff_usuarios')) guardar('ff_usuarios', USUARIOS_DEMO);
 if (!localStorage.getItem('ff_menu')) guardar('ff_menu', MENU);
 if (!localStorage.getItem('ff_inventario')) guardar('ff_inventario', INVENTARIO);
 if (!localStorage.getItem('ff_mesas')) guardar('ff_mesas', MESAS);
@@ -59,15 +72,18 @@ if (!localStorage.getItem('ff_pedidos')) {
   const activa = { 'detalle-plato.html': 'menu.html' }[PAGINA] || PAGINA;
   const li = (h, t) => `<li class="nav-item"><a class="nav-link ${activa === h ? 'active' : ''}" href="${h}">${t}</a></li>`;
   const cocina = s && ['cocina', 'admin'].includes(s.rol) ? li('cocina.html', 'Cocina') : '';
+  const btnCerrarNav = s ? `<li class="nav-item ms-lg-2 mt-2 mt-lg-0"><button type="button" class="btn btn-outline-light btn-sm" id="btnSalirNav">Cerrar sesión</button></li>` : '';
   $('navbar-ff').innerHTML = `
   <nav class="navbar navbar-expand-lg bg-dark" data-bs-theme="dark"><div class="container">
     <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="index.html"><span class="bg-primary rounded px-2 fs-6">🍔</span> FASTFOOD</a>
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menuPrincipal" aria-controls="menuPrincipal" aria-expanded="false" aria-label="Mostrar navegación"><span class="navbar-toggler-icon"></span></button>
     <div class="collapse navbar-collapse" id="menuPrincipal"><ul class="navbar-nav ms-auto align-items-lg-center">
-      ${li('index.html', 'Inicio')}${li('menu.html', 'Menú')}${li('reserva.html', 'Reservas')}${li('galeria.html', 'Galería')}${li('cuenta.html', 'Mi cuenta')}${cocina}
+      ${li('index.html', 'Inicio')}${li('menu.html', 'Menú')}${li('reserva.html', 'Reservas')}${li('galeria.html', 'Galería')}${li('cuenta.html', s ? esc(s.nombre) : 'Mi cuenta')}${cocina}
       <li class="nav-item"><a class="nav-link ${activa === 'carrito.html' ? 'active' : ''}" href="carrito.html">🛒 <span class="badge text-bg-primary rounded-pill" id="contadorCarrito">0</span></a></li>
       <li class="nav-item ms-lg-3"><a class="btn btn-primary btn-sm" href="admin.html">Panel admin</a></li>
+      ${btnCerrarNav}
     </ul></div></div></nav>`;
+  if ($('btnSalirNav')) $('btnSalirNav').onclick = cerrarSesion;
   const a = 'link-light link-underline-opacity-0 link-opacity-75-hover';
   $('footer-ff').outerHTML = `
   <footer class="bg-dark text-light py-5 mt-5" data-bs-theme="dark"><div class="container"><div class="row g-4">
@@ -101,8 +117,11 @@ actualizarContador();
 /* ---------- Tarjeta de plato (inicio y menú) ---------- */
 const COLORES = ['warning', 'success', 'danger'];
 function tarjetaPlato(p) {
+  const media = p.imagen
+    ? `<img src="${esc(p.imagen)}" alt="${esc(p.nombre)}" class="plato-card-img" loading="lazy">`
+    : `<div class="bg-${COLORES[p.id % 3]}-subtle d-flex align-items-center justify-content-center fs-1" style="height:210px">${p.emoji || '🍽️'}</div>`;
   return `<div class="col-md-6 col-lg-4"><div class="card border-0 shadow-sm h-100 overflow-hidden">
-    <div class="bg-${COLORES[p.id % 3]}-subtle d-flex align-items-center justify-content-center fs-1 py-4">${p.emoji}</div>
+    ${media}
     <div class="card-body d-flex flex-column">
       <h3 class="h6 fw-bold">${esc(p.nombre)}</h3>
       <p class="small text-secondary">${esc(p.descripcion)}</p>
@@ -137,8 +156,11 @@ if ($('listaPlatos')) {
 if ($('detallePlato')) {
   const id = new URLSearchParams(location.search).get('id');
   const p = getMenu().find(x => String(x.id) === id);
+  const mediaDetalle = p && p.imagen
+    ? `<img src="${esc(p.imagen)}" alt="${esc(p.nombre)}" class="plato-detalle-img shadow-sm" loading="lazy">`
+    : `<div class="bg-warning-subtle rounded-4 d-flex align-items-center justify-content-center" style="height:340px;font-size:120px">${p ? (p.emoji || '🍽️') : ''}</div>`;
   $('detallePlato').innerHTML = p ? `
-    <div class="col-md-5"><div class="bg-warning-subtle rounded-4 d-flex align-items-center justify-content-center" style="height:320px;font-size:120px">${p.emoji}</div></div>
+    <div class="col-md-5">${mediaDetalle}</div>
     <div class="col-md-7">
       <span class="badge text-bg-success text-capitalize">${esc(p.categoria)}</span>
       <h2 class="fw-bold mt-2">${esc(p.nombre)}</h2>
@@ -166,7 +188,7 @@ function pintarCarrito() {
     return;
   }
   cont.innerHTML = c.map(i => `<div class="card border-0 shadow-sm mb-3"><div class="card-body d-flex align-items-center gap-3 flex-wrap">
-    <span class="fs-2">${i.p.emoji}</span>
+    ${i.p.imagen ? `<img src="${esc(i.p.imagen)}" alt="${esc(i.p.nombre)}" class="carrito-thumb" loading="lazy">` : `<span class="fs-2">${i.p.emoji || '🍽️'}</span>`}
     <div class="flex-grow-1"><strong>${esc(i.p.nombre)}</strong><br><small class="text-secondary">${moneda(i.p.precio)} c/u</small></div>
     <div class="btn-group btn-group-sm"><button class="btn btn-outline-dark" data-act="menos" data-id="${i.id}">−</button><span class="btn btn-light disabled">${i.cant}</span><button class="btn btn-outline-dark" data-act="mas" data-id="${i.id}">+</button></div>
     <strong class="text-end" style="min-width:90px">${moneda(i.p.precio * i.cant)}</strong>
@@ -227,16 +249,18 @@ if ($('formReserva')) {
   });
 }
 
-/* ---------- Mi cuenta ---------- */
+/* ---------- Mi cuenta (autenticación real con SQLite/Express) ---------- */
 if ($('vistaAcceso')) {
-  const msg = (t, tipo = 'danger') => $('msgCuenta').innerHTML = `<div class="alert alert-${tipo}">${t}</div>`;
+  const msg = (t, tipo = 'danger') => {
+    $('msgCuenta').innerHTML = `<div class="alert alert-${tipo} alert-dismissible fade show" role="alert">${esc(t)}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button></div>`;
+  };
   const render = () => {
     const s = sesion();
     $('vistaAcceso').classList.toggle('d-none', !!s);
     $('vistaCuenta').classList.toggle('d-none', !s);
     if (!s) return;
     $('saludoCuenta').textContent = 'Hola, ' + s.nombre;
-    $('datosCuenta').innerHTML = `<li>Correo: ${esc(s.correo)}</li><li>Teléfono: ${esc(s.telefono || '—')}</li><li>Rol: ${esc(s.rol)}</li>`;
+    $('datosCuenta').innerHTML = `<li>Correo: ${esc(s.correo)}</li><li class="text-capitalize">Rol: ${esc(s.rol)}</li>`;
     $('accesosRol').innerHTML = s.rol === 'admin' ? '<a class="btn btn-primary btn-sm me-2" href="admin.html">Ir al panel</a><a class="btn btn-outline-dark btn-sm" href="cocina.html">Ir a cocina</a>'
       : s.rol === 'cocina' ? '<a class="btn btn-primary btn-sm" href="cocina.html">Ir a cocina</a>' : '';
     const ped = leer('ff_pedidos', []).filter(p => p.cliente === s.correo).reverse();
@@ -244,27 +268,82 @@ if ($('vistaAcceso')) {
       <td>${p.items.map(i => i.cant + '× ' + esc(i.nombre)).join(', ')}</td><td>${moneda(p.total)}</td><td>${badgeEstado(p.estado)}</td></tr>`).join('')
       : '<tr><td colspan="5" class="text-center text-secondary">Aún no has hecho pedidos.</td></tr>';
   };
-  $('formLogin').addEventListener('submit', e => {
+
+  $('formLogin').addEventListener('submit', async e => {
     e.preventDefault();
-    const u = leer('ff_usuarios', USUARIOS_DEMO).find(x => x.correo === $('correoLogin').value.trim().toLowerCase() && x.clave === $('claveLogin').value);
-    if (!u) return msg('Correo o contraseña incorrectos.');
-    guardar('ff_sesion', { nombre: u.nombre, correo: u.correo, telefono: u.telefono, rol: u.rol });
-    if (u.rol === 'admin') location.href = 'admin.html';
-    else if (u.rol === 'cocina') location.href = 'cocina.html';
-    else location.reload();
-  });
-  $('formRegistro').addEventListener('submit', e => {
-    e.preventDefault();
-    const f = $('formRegistro'); f.classList.add('was-validated');
+    const f = $('formLogin');
+    f.classList.add('was-validated');
     if (!f.checkValidity()) return;
-    const us = leer('ff_usuarios', USUARIOS_DEMO), correo = $('correoReg').value.trim().toLowerCase();
-    if (us.some(x => x.correo === correo)) return msg('Ese correo ya está registrado.');
-    us.push({ nombre: $('nombreReg').value.trim(), correo, telefono: $('telReg').value.trim(), clave: $('claveReg').value, rol: 'cliente' });
-    guardar('ff_usuarios', us);
-    f.reset(); f.classList.remove('was-validated');
-    msg('Cuenta creada. Ya puedes iniciar sesión.', 'success');
+
+    const btn = $('btnLoginSubmit');
+    const correo = $('correoLogin').value.trim().toLowerCase();
+    const password = $('claveLogin').value;
+
+    btn.disabled = true;
+    btn.textContent = 'Verificando...';
+    $('msgCuenta').innerHTML = '';
+
+    try {
+      const resp = await fetch(`${API_URL}/api/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ correo, password })
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) {
+        return msg(data.error || 'Correo o contraseña incorrectos.', 'danger');
+      }
+      guardarSesion({ id: data.id, nombre: data.nombre, correo: data.correo, rol: data.rol });
+      if (data.rol === 'admin') location.href = 'admin.html';
+      else if (data.rol === 'cocina') location.href = 'cocina.html';
+      else location.href = 'cuenta.html';
+    } catch {
+      msg('No se pudo conectar con el servidor de autenticación (http://localhost:3000). Verifica que el backend esté iniciado.', 'danger');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Entrar';
+    }
   });
-  $('btnSalir').onclick = () => { localStorage.removeItem('ff_sesion'); location.href = 'index.html'; };
+
+  $('formRegistro').addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = $('formRegistro');
+    f.classList.add('was-validated');
+    if (!f.checkValidity()) return;
+
+    const btn = $('btnRegSubmit');
+    const nombre = $('nombreReg').value.trim();
+    const correo = $('correoReg').value.trim().toLowerCase();
+    const password = $('claveReg').value;
+
+    btn.disabled = true;
+    btn.textContent = 'Creando cuenta...';
+    $('msgCuenta').innerHTML = '';
+
+    try {
+      const resp = await fetch(`${API_URL}/api/registro`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nombre, correo, password })
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) {
+        return msg(data.error || 'No se pudo completar el registro.', resp.status === 409 ? 'warning' : 'danger');
+      }
+      f.reset();
+      f.classList.remove('was-validated');
+      msg('Cuenta creada correctamente. Ya puedes iniciar sesión.', 'success');
+      if ($('correoLogin')) $('correoLogin').value = correo;
+      if ($('btnTabLogin') && window.bootstrap) bootstrap.Tab.getOrCreateInstance($('btnTabLogin')).show();
+    } catch {
+      msg('No se pudo conectar con el servidor de autenticación (http://localhost:3000). Verifica que el backend esté iniciado.', 'danger');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Crear cuenta';
+    }
+  });
+
+  $('btnSalir').onclick = cerrarSesion;
   render();
 }
 
@@ -323,7 +402,7 @@ if ($('panelAdmin') && proteger(['admin'])) {
       ['Insumos por reponer', inv.filter(i => i.cantidad < i.minimo).length]];
     $('kpis').innerHTML = kpi.map(([t, v]) => `<div class="col-6 col-lg-3"><div class="card border-0 shadow-sm text-center p-3"><div class="fs-3 fw-bold">${v}</div><small class="text-secondary">${t}</small></div></div>`).join('');
 
-    $('tablaMenu').innerHTML = menu.map(p => `<tr><td>${p.emoji} ${esc(p.nombre)}</td><td class="text-capitalize">${esc(p.categoria)}</td><td>${moneda(p.precio)}</td>
+    $('tablaMenu').innerHTML = menu.map(p => `<tr><td>${p.imagen ? `<img src="${esc(p.imagen)}" alt="${esc(p.nombre)}" class="admin-thumb me-2" loading="lazy">` : `${p.emoji || '🍽️'} `}${esc(p.nombre)}</td><td class="text-capitalize">${esc(p.categoria)}</td><td>${moneda(p.precio)}</td>
       <td class="text-end"><button class="btn btn-sm btn-outline-dark" data-act="editar" data-id="${p.id}">Editar</button> <button class="btn btn-sm btn-outline-danger" data-act="eliminar" data-id="${p.id}">Eliminar</button></td></tr>`).join('');
 
     $('tablaInventario').innerHTML = inv.map((i, n) => `<tr><td>${esc(i.insumo)}</td>
@@ -357,7 +436,7 @@ if ($('panelAdmin') && proteger(['admin'])) {
       const menu = getMenu(), p = menu.find(x => x.id === Number(b.dataset.id));
       if (act === 'eliminar') { if (confirm('¿Eliminar "' + p.nombre + '" del menú?')) { guardar('ff_menu', menu.filter(x => x !== p)); pintar(); } return; }
       $('platoId').value = p.id; $('platoNombre').value = p.nombre; $('platoCat').value = p.categoria; $('platoPrecio').value = p.precio;
-      $('platoEmoji').value = p.emoji; $('platoDesc').value = p.descripcion; $('platoIng').value = (p.ingredientes || []).join(', ');
+      $('platoEmoji').value = p.emoji || ''; if ($('platoImagen')) $('platoImagen').value = p.imagen || ''; $('platoDesc').value = p.descripcion; $('platoIng').value = (p.ingredientes || []).join(', ');
       $('tituloModal').textContent = 'Editar plato'; modal.show();
     }
     if (act === 'nuevo') { $('formPlato').reset(); $('platoId').value = ''; $('tituloModal').textContent = 'Nuevo plato'; modal.show(); }
@@ -374,6 +453,7 @@ if ($('panelAdmin') && proteger(['admin'])) {
     e.preventDefault();
     const menu = getMenu(), id = Number($('platoId').value);
     const datos = { nombre: $('platoNombre').value.trim(), categoria: $('platoCat').value, precio: Number($('platoPrecio').value), emoji: $('platoEmoji').value.trim() || '🍽️',
+      imagen: $('platoImagen') ? $('platoImagen').value.trim() : '',
       descripcion: $('platoDesc').value.trim(), ingredientes: $('platoIng').value.split(',').map(x => x.trim()).filter(Boolean) };
     if (id) Object.assign(menu.find(x => x.id === id), datos);
     else menu.push({ id: Math.max(0, ...menu.map(x => x.id)) + 1, ...datos });

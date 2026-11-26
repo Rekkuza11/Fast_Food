@@ -76,7 +76,10 @@
                         <div class="col-6"><label class="form-label" for="platoCat">Categoría</label><select id="platoCat" class="form-select"><option value="entradas">Entradas</option><option value="fuertes">Fuertes</option><option value="postres">Postres</option><option value="bebidas">Bebidas</option></select></div>
                         <div class="col-6"><label class="form-label" for="platoPrecio">Precio (COP)</label><input id="platoPrecio" type="number" min="0" step="500" class="form-control" required></div>
                     </div>
-                    <div class="mb-3"><label class="form-label" for="platoEmoji">Emoji</label><input id="platoEmoji" class="form-control" maxlength="4" placeholder="🍔"></div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-4"><label class="form-label" for="platoEmoji">Emoji</label><input id="platoEmoji" class="form-control" maxlength="4" placeholder="🍔"></div>
+                        <div class="col-8"><label class="form-label" for="platoImagen">Imagen (ruta relativa)</label><input id="platoImagen" class="form-control" placeholder="img/platos/hamburguesa-clasica.jpg"></div>
+                    </div>
                     <div class="mb-3"><label class="form-label" for="platoDesc">Descripción</label><textarea id="platoDesc" class="form-control" rows="2" required></textarea></div>
                     <div class="mb-3"><label class="form-label" for="platoIng">Ingredientes (separados por coma)</label><input id="platoIng" class="form-control"></div>
                 </div>
