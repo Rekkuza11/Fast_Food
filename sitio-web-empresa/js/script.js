@@ -3,7 +3,11 @@
    únicamente si el elemento que necesita existe en la página actual. */
 
 /* ---------- Utilidades ---------- */
-const API_URL = 'http://localhost:3000';
+const API_URL = window.FASTFOOD_API_URL || (
+  (['localhost', '127.0.0.1', ''].includes(location.hostname) && location.port !== '3000')
+    ? 'http://localhost:3000'
+    : ''
+);
 const $ = id => document.getElementById(id);
 const moneda = n => Number(n).toLocaleString('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 });
 const leer = (k, def) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? def; } catch { return def; } };
@@ -298,7 +302,7 @@ if ($('vistaAcceso')) {
       else if (data.rol === 'cocina') location.href = 'cocina.html';
       else location.href = 'cuenta.html';
     } catch {
-      msg('No se pudo conectar con el servidor de autenticación (http://localhost:3000). Verifica que el backend esté iniciado.', 'danger');
+      msg(`No se pudo conectar con el servidor de autenticación (${API_URL || location.origin}). Verifica que el backend esté iniciado.`, 'danger');
     } finally {
       btn.disabled = false;
       btn.textContent = 'Entrar';
@@ -336,7 +340,7 @@ if ($('vistaAcceso')) {
       if ($('correoLogin')) $('correoLogin').value = correo;
       if ($('btnTabLogin') && window.bootstrap) bootstrap.Tab.getOrCreateInstance($('btnTabLogin')).show();
     } catch {
-      msg('No se pudo conectar con el servidor de autenticación (http://localhost:3000). Verifica que el backend esté iniciado.', 'danger');
+      msg(`No se pudo conectar con el servidor de autenticación (${API_URL || location.origin}). Verifica que el backend esté iniciado.`, 'danger');
     } finally {
       btn.disabled = false;
       btn.textContent = 'Crear cuenta';
