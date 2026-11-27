@@ -1,7 +1,40 @@
-/* ===== Fastfood · datos.js =====
-   Catálogo inicial de menú, inventario y mesas.
-   La autenticación de usuarios se gestiona en el backend SQLite (backend/fastfood.db). */
+/**
+ * @fileoverview Catálogo semilla de datos iniciales para el frontend de Fastfood.
+ * Define los arreglos globales `MENU`, `INVENTARIO` y `MESAS`, los cuales se cargan
+ * por primera vez en `localStorage` desde `js/script.js`.
+ * La autenticación de usuarios se gestiona en el backend SQLite (`backend/fastfood.db`).
+ *
+ * @module sitio-web-empresa/js/datos
+ */
 
+/**
+ * @typedef {Object} Plato
+ * @property {number} id - Identificador único del plato.
+ * @property {string} nombre - Nombre comercial del plato.
+ * @property {'entradas'|'fuertes'|'postres'|'bebidas'} categoria - Categoría del menú.
+ * @property {number} precio - Precio unitario en pesos colombianos (COP).
+ * @property {string} emoji - Emoji de respaldo visual.
+ * @property {string} imagen - Ruta relativa a la fotografía local en `img/platos/`.
+ * @property {string} descripcion - Descripción corta del plato.
+ * @property {string[]} ingredientes - Lista de ingredientes principales.
+ */
+
+/**
+ * @typedef {Object} Insumo
+ * @property {string} insumo - Nombre del ingrediente o materia prima.
+ * @property {number} cantidad - Existencia actual en bodega.
+ * @property {string} unidad - Unidad de medida (`kg`, `und`, etc.).
+ * @property {number} minimo - Umbral mínimo antes de emitir alerta de reposición.
+ */
+
+/**
+ * @typedef {Object} Mesa
+ * @property {number} numero - Número visible de la mesa en el restaurante.
+ * @property {number} capacidad - Capacidad máxima de comensales.
+ * @property {'libre'|'reservada'|'ocupada'} estado - Estado operativo actual.
+ */
+
+/** @type {Plato[]} Catálogo inicial del menú digital. */
 const MENU = [
   { id: 1, nombre: 'Hamburguesa de la casa', categoria: 'fuertes', precio: 28000, emoji: '🍔',
     imagen: 'img/platos/hamburguesa-clasica.jpg',
@@ -45,6 +78,7 @@ const MENU = [
     ingredientes: ['Fruta natural', 'Agua o leche', 'Azúcar'] }
 ];
 
+/** @type {Insumo[]} Existencias semilla para el control de inventario en administración. */
 const INVENTARIO = [
   { insumo: 'Carne de res', cantidad: 12, unidad: 'kg', minimo: 5 },
   { insumo: 'Queso mozzarella', cantidad: 3, unidad: 'kg', minimo: 4 },
@@ -54,6 +88,7 @@ const INVENTARIO = [
   { insumo: 'Limones', cantidad: 60, unidad: 'und', minimo: 30 }
 ];
 
+/** @type {Mesa[]} Distribución inicial de mesas del salón y terraza. */
 const MESAS = [
   { numero: 1, capacidad: 2, estado: 'libre' },
   { numero: 2, capacidad: 2, estado: 'ocupada' },
