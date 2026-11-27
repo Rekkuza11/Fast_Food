@@ -17,7 +17,7 @@
 
     <main>
         <!-- Hero -->
-        <section>
+        <section class="ff-anim-entrada">
             <div class="row g-0">
                 <div class="col-lg-6 p-4 p-lg-5 d-flex flex-column justify-content-center">
                     <span class="text-success fw-bold small text-uppercase">Gestión de restaurantes · Todo en un solo lugar</span>
@@ -35,10 +35,94 @@
                 </div>
                 <div class="col-lg-6 position-relative hero-banner-wrap">
                     <img src="img/banner/banner-principal.jpg" alt="Ambiente acogedor e instalaciones del restaurante Fastfood" class="hero-banner-img">
-                    <div class="position-absolute top-0 end-0 m-4 bg-white rounded shadow-sm px-3 py-2 small">
+                    <div class="position-absolute top-0 end-0 m-4 ff-surface-badge rounded shadow-sm px-3 py-2 small">
+                        <span class="ff-clima-dot me-1" aria-hidden="true"></span>
                         <strong>Mesa disponible</strong><br><span class="text-secondary">Hoy, 8:00 PM</span>
                     </div>
                 </div>
+            </div>
+        </section>
+
+        <!-- Widget de Clima en tiempo real (API externa Open-Meteo · Mocoa, Putumayo) -->
+        <section class="container pt-5 pb-2 ff-anim-entrada" aria-label="Clima actual en Mocoa">
+            <div class="ff-clima-widget p-3 p-md-4" id="widgetClima">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="fs-2" aria-hidden="true">🌤️</span>
+                        <div>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="ff-clima-dot" aria-hidden="true"></span>
+                                <span class="small fw-semibold text-uppercase text-secondary">Clima en vivo · Mocoa, Putumayo (Open-Meteo)</span>
+                            </div>
+                            <p class="mb-0 fw-semibold">Consultando condiciones climáticas para recomendarte terraza o salón…</p>
+                        </div>
+                    </div>
+                    <div class="spinner-border spinner-border-sm text-primary" role="status" aria-label="Cargando clima"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Carrusel Bootstrap 5: Experiencias y platos estrella -->
+        <section class="container py-5 ff-anim-entrada">
+            <div class="d-flex justify-content-between align-items-end mb-4">
+                <div>
+                    <h2 class="fw-bold mb-1">Experiencias y especialidades</h2>
+                    <p class="text-secondary mb-0">Descubre nuestros platos insignia y espacios para compartir en Mocoa.</p>
+                </div>
+            </div>
+            <div id="carruselFastfood" class="carousel slide ff-carousel" data-bs-ride="carousel">
+                <div class="carousel-indicators">
+                    <button type="button" data-bs-target="#carruselFastfood" data-bs-slide-to="0" class="active" aria-current="true" aria-label="Slide 1: Hamburguesa artesanal"></button>
+                    <button type="button" data-bs-target="#carruselFastfood" data-bs-slide-to="1" aria-label="Slide 2: Pizza artesanal"></button>
+                    <button type="button" data-bs-target="#carruselFastfood" data-bs-slide-to="2" aria-label="Slide 3: Terraza al aire libre"></button>
+                    <button type="button" data-bs-target="#carruselFastfood" data-bs-slide-to="3" aria-label="Slide 4: Noches en vivo"></button>
+                </div>
+                <div class="carousel-inner">
+                    <div class="carousel-item active" data-bs-interval="5000">
+                        <img src="img/platos/hamburguesa-clasica.jpg" class="ff-carousel-img" alt="Hamburguesa artesanal de la casa en Fastfood">
+                        <div class="carousel-caption ff-carousel-caption">
+                            <span class="badge text-bg-primary mb-2">Favorito del mes</span>
+                            <h3 class="h4 fw-bold text-white mb-1">Hamburguesa de la casa</h3>
+                            <p class="small text-white-50 mb-3">Carne artesanal a la parrilla, queso cheddar fundido, pan brioche y salsa secreta.</p>
+                            <a href="detalle-plato.html?id=1" class="btn btn-primary btn-sm">Ver plato y pedir</a>
+                        </div>
+                    </div>
+                    <div class="carousel-item" data-bs-interval="5000">
+                        <img src="img/platos/pizza-artesanal.jpg" class="ff-carousel-img" alt="Pizza artesanal de masa madre recién horneada">
+                        <div class="carousel-caption ff-carousel-caption">
+                            <span class="badge text-bg-success mb-2">Masa madre</span>
+                            <h3 class="h4 fw-bold text-white mb-1">Pizza artesanal recién salida del horno</h3>
+                            <p class="small text-white-50 mb-3">Tomate San Marzano, mozzarella fresca y albahaca para compartir en mesa o a domicilio.</p>
+                            <a href="menu.html" class="btn btn-primary btn-sm">Explorar menú</a>
+                        </div>
+                    </div>
+                    <div class="carousel-item" data-bs-interval="5000">
+                        <img src="img/galeria/terraza.jpg" class="ff-carousel-img" alt="Terraza al aire libre de Fastfood en Mocoa">
+                        <div class="carousel-caption ff-carousel-caption">
+                            <span class="badge text-bg-light text-dark mb-2">Ambiente</span>
+                            <h3 class="h4 fw-bold text-white mb-1">Terraza y salón climatizado</h3>
+                            <p class="small text-white-50 mb-3">Reserva tu mesa en segundos sin llamadas y disfruta el mejor ambiente de Mocoa.</p>
+                            <a href="reserva.html" class="btn btn-primary btn-sm">Reservar mesa</a>
+                        </div>
+                    </div>
+                    <div class="carousel-item" data-bs-interval="5000">
+                        <img src="img/galeria/noche-en-vivo.jpg" class="ff-carousel-img" alt="Noche de música en vivo y eventos en Fastfood">
+                        <div class="carousel-caption ff-carousel-caption">
+                            <span class="badge text-bg-warning text-dark mb-2">Fines de semana</span>
+                            <h3 class="h4 fw-bold text-white mb-1">Noches en vivo y eventos privados</h3>
+                            <p class="small text-white-50 mb-3">Música acústica, celebraciones especiales y coctelería artesanal en nuestra barra.</p>
+                            <a href="galeria.html" class="btn btn-primary btn-sm">Ver galería</a>
+                        </div>
+                    </div>
+                </div>
+                <button class="carousel-control-prev" type="button" data-bs-target="#carruselFastfood" data-bs-slide="prev">
+                    <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                    <span class="visually-hidden">Anterior</span>
+                </button>
+                <button class="carousel-control-next" type="button" data-bs-target="#carruselFastfood" data-bs-slide="next">
+                    <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                    <span class="visually-hidden">Siguiente</span>
+                </button>
             </div>
         </section>
 
@@ -63,7 +147,7 @@
                         <p class="text-white-50">Consulta la disponibilidad en tiempo real y confirma tu reserva sin llamadas ni esperas telefónicas.</p>
                     </div>
                     <div class="col-md-7">
-                        <form action="reserva.html" method="get" class="bg-white text-body rounded-3 p-4">
+                        <form action="reserva.html" method="get" class="bg-body text-body rounded-3 p-4">
                             <div class="row g-3">
                                 <div class="col-6"><label class="form-label small fw-semibold text-uppercase" for="fechaR">Fecha</label><input type="date" id="fechaR" name="fecha" class="form-control"></div>
                                 <div class="col-6"><label class="form-label small fw-semibold text-uppercase" for="horaR">Hora</label><input type="time" id="horaR" name="hora" class="form-control"></div>

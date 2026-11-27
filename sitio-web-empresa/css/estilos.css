@@ -1,4 +1,6 @@
-/* ===== Fastfood: personalización de Bootstrap 5.3 (colores de marca e imágenes) ===== */
+/* ===== Fastfood: personalización de Bootstrap 5.3, tema claro/oscuro y animaciones CSS3 ===== */
+
+/* ---------- 1. Variables de tema claro (por defecto) ---------- */
 :root,
 [data-bs-theme="light"] {
     --bs-body-bg: #fbf7f0;
@@ -19,9 +21,48 @@
     --bs-link-color-rgb: 184, 116, 26;
     --bs-link-hover-color: #8f5a14;
     --bs-link-hover-color-rgb: 143, 90, 20;
+
+    --ff-surface: #ffffff;
+    --ff-card-shadow: 0 0.25rem 0.75rem rgba(42, 37, 32, 0.08);
+    --ff-card-shadow-hover: 0 0.75rem 1.75rem rgba(42, 37, 32, 0.16);
 }
 
-/* Botones (Bootstrap los pinta con valores fijos, por eso se redefinen) */
+/* ---------- 2. Variables de tema oscuro ---------- */
+[data-bs-theme="dark"] {
+    --bs-body-bg: #181411;
+    --bs-body-color: #f3ece2;
+    --bs-secondary-color: #b7aa99;
+    --bs-secondary-bg: #241e19;
+    --bs-tertiary-bg: #2c251f;
+    --bs-border-color: #3d342b;
+
+    --bs-primary: #e8a138;
+    --bs-primary-rgb: 232, 161, 56;
+    --bs-success: #64a377;
+    --bs-success-rgb: 100, 163, 119;
+    --bs-dark: #120f0c;
+    --bs-dark-rgb: 18, 15, 12;
+
+    --bs-link-color: #f2b454;
+    --bs-link-color-rgb: 242, 180, 84;
+    --bs-link-hover-color: #ffd082;
+    --bs-link-hover-color-rgb: 255, 208, 130;
+
+    --ff-surface: #221c17;
+    --ff-card-shadow: 0 0.25rem 0.75rem rgba(0, 0, 0, 0.35);
+    --ff-card-shadow-hover: 0 0.75rem 1.75rem rgba(0, 0, 0, 0.55);
+}
+
+body {
+    transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+.card {
+    background-color: var(--ff-surface);
+    transition: background-color 0.25s ease, border-color 0.25s ease, transform 0.28s ease, box-shadow 0.28s ease;
+}
+
+/* ---------- 3. Botones y componentes Bootstrap ---------- */
 .btn-primary {
     --bs-btn-color: #2a2520;
     --bs-btn-bg: #e0952c;
@@ -55,7 +96,26 @@
     --bs-btn-active-border-color: #2a2520;
 }
 
-/* Otros componentes con color fijo */
+/* Contraste de botones oscuros en modo oscuro */
+[data-bs-theme="dark"] .btn-dark {
+    --bs-btn-color: #1f1a15;
+    --bs-btn-bg: #e8a138;
+    --bs-btn-border-color: #e8a138;
+    --bs-btn-hover-color: #1f1a15;
+    --bs-btn-hover-bg: #f2b454;
+    --bs-btn-hover-border-color: #f2b454;
+}
+[data-bs-theme="dark"] .btn-outline-dark {
+    --bs-btn-color: #ece3d7;
+    --bs-btn-border-color: #7c6f61;
+    --bs-btn-hover-color: #1f1a15;
+    --bs-btn-hover-bg: #e8a138;
+    --bs-btn-hover-border-color: #e8a138;
+    --bs-btn-active-color: #1f1a15;
+    --bs-btn-active-bg: #d99129;
+    --bs-btn-active-border-color: #d99129;
+}
+
 .nav-pills {
     --bs-nav-pills-link-active-color: #2a2520;
     --bs-nav-pills-link-active-bg: #e0952c;
@@ -67,11 +127,28 @@
     box-shadow: 0 0 0 .25rem rgba(224, 149, 44, .25);
 }
 
-/* Menú: resaltado naranja en hover y página activa */
+/* ---------- 4. Navegación y botón de tema ---------- */
 .navbar .nav-link:hover,
 .navbar .nav-link.active { color: #e0952c; }
 
-/* Imágenes uniformes y responsivas (sin deformación) */
+.ff-btn-tema {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    border-radius: 999px;
+    transition: transform 0.2s ease, background-color 0.2s ease;
+}
+.ff-btn-tema:hover {
+    transform: translateY(-1px);
+}
+
+.ff-surface-badge {
+    background-color: var(--ff-surface);
+    color: var(--bs-body-color);
+    border: 1px solid var(--bs-border-color);
+}
+
+/* ---------- 5. Imágenes uniformes y responsivas ---------- */
 .hero-banner-wrap {
     min-height: 420px;
     overflow: hidden;
@@ -90,6 +167,10 @@
     height: 210px;
     object-fit: cover;
     display: block;
+    transition: transform 0.35s ease;
+}
+.ff-card-hover:hover .plato-card-img {
+    transform: scale(1.04);
 }
 .plato-detalle-img {
     width: 100%;
@@ -124,24 +205,173 @@
     object-fit: cover;
     display: block;
 }
+.nosotros-img {
+    width: 100%;
+    height: 320px;
+    object-fit: cover;
+    display: block;
+}
+
+/* ---------- 6. Carrusel Bootstrap 5 y Galería interactiva (Lightbox) ---------- */
+.ff-carousel {
+    border-radius: 1.25rem;
+    overflow: hidden;
+    box-shadow: var(--ff-card-shadow-hover);
+}
+.ff-carousel-img {
+    width: 100%;
+    height: 420px;
+    object-fit: cover;
+    display: block;
+}
+.ff-carousel-caption {
+    background: linear-gradient(180deg, rgba(24, 20, 17, 0.15) 0%, rgba(24, 20, 17, 0.82) 100%);
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 2rem 2.5rem 2.75rem;
+    text-align: left;
+}
+@media (max-width: 767.98px) {
+    .ff-carousel-img {
+        height: 290px;
+    }
+    .ff-carousel-caption {
+        padding: 1.25rem 1.25rem 2.25rem;
+    }
+}
+
 .galeria-card {
     overflow: hidden;
     border-radius: 0.75rem;
     position: relative;
+}
+.galeria-item-interactivo {
+    cursor: pointer;
+}
+.galeria-item-interactivo:focus-visible {
+    outline: 3px solid var(--bs-primary);
+    outline-offset: 2px;
 }
 .galeria-img {
     width: 100%;
     height: 220px;
     object-fit: cover;
     display: block;
-    transition: transform 0.3s ease;
+    transition: transform 0.35s ease;
 }
 .galeria-card:hover .galeria-img {
-    transform: scale(1.04);
+    transform: scale(1.05);
 }
-.nosotros-img {
+.galeria-overlay {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
+    background: rgba(24, 20, 17, 0.78);
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 0.25rem 0.65rem;
+    border-radius: 999px;
+    opacity: 0;
+    transform: translateY(-4px);
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    pointer-events: none;
+}
+.galeria-item-interactivo:hover .galeria-overlay,
+.galeria-item-interactivo:focus-visible .galeria-overlay {
+    opacity: 1;
+    transform: translateY(0);
+}
+.lightbox-img {
     width: 100%;
-    height: 320px;
-    object-fit: cover;
-    display: block;
+    max-height: 68vh;
+    object-fit: contain;
+    background-color: #120f0c;
+    border-radius: 0.5rem;
+    animation: ffZoomIn 0.28s ease;
+}
+
+/* ---------- 7. Widget de clima Open-Meteo y Acordeón FAQ ---------- */
+.ff-clima-widget {
+    background-color: var(--ff-surface);
+    border: 1px solid var(--bs-border-color);
+    border-left: 4px solid var(--bs-primary);
+    border-radius: 1rem;
+    box-shadow: var(--ff-card-shadow);
+}
+.ff-clima-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background-color: var(--bs-success);
+    animation: ffPulseSoft 2s infinite;
+}
+
+.ff-accordion .accordion-button:not(.collapsed) {
+    background-color: rgba(var(--bs-primary-rgb), 0.14);
+    color: var(--bs-body-color);
+    box-shadow: none;
+}
+.ff-accordion .accordion-button:focus {
+    border-color: var(--bs-primary);
+    box-shadow: 0 0 0 0.2rem rgba(var(--bs-primary-rgb), 0.25);
+}
+
+/* ---------- 8. Animaciones CSS3 y accesibilidad ---------- */
+@keyframes ffFadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(18px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes ffPulseSoft {
+    0%, 100% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(var(--bs-success-rgb), 0.55);
+    }
+    50% {
+        transform: scale(1.12);
+        box-shadow: 0 0 0 7px rgba(var(--bs-success-rgb), 0);
+    }
+}
+
+@keyframes ffZoomIn {
+    from {
+        opacity: 0;
+        transform: scale(0.96);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+.ff-anim-entrada {
+    animation: ffFadeInUp 0.55s ease both;
+}
+
+.ff-card-hover {
+    box-shadow: var(--ff-card-shadow);
+}
+.ff-card-hover:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--ff-card-shadow-hover);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
 }
