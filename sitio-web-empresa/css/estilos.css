@@ -1,4 +1,17 @@
-/* ===== Fastfood: personalización de Bootstrap 5.3, tema claro/oscuro y animaciones CSS3 ===== */
+/* =============================================================================
+ * Fastfood · Hoja de Estilos Principal (CSS3 + Bootstrap 5.3)
+ * Archivo: sitio-web-empresa/css/estilos.css
+ *
+ * Tabla de contenidos:
+ *   1. Variables de tema claro (paleta cálida de marca por defecto)
+ *   2. Variables de tema oscuro ([data-bs-theme="dark"])
+ *   3. Sobrescritura de botones y componentes Bootstrap 5
+ *   4. Navegación, botón de tema y superficies adaptables
+ *   5. Imágenes uniformes y responsivas (object-fit: cover)
+ *   6. Carrusel Bootstrap 5 y Galería interactiva con modal Lightbox
+ *   7. Widget de clima en vivo (Open-Meteo) y Acordeón FAQ
+ *   8. Animaciones CSS3 (@keyframes), hover de tarjetas y accesibilidad
+ * ============================================================================= */
 
 /* ---------- 1. Variables de tema claro (por defecto) ---------- */
 :root,

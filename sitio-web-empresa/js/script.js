@@ -1,21 +1,91 @@
-/* ===== Fastfood · script.js =====
-   Un solo archivo para todas las páginas. Cada bloque se ejecuta
-   únicamente si el elemento que necesita existe en la página actual. */
+/**
+ * @fileoverview Lógica principal del frontend de Fastfood.
+ * Archivo unificado para las 11 vistas HTML5: cada módulo se inicializa únicamente
+ * si el contenedor DOM correspondiente existe en la página actual.
+ *
+ * Incluye: detección dinámica de `API_URL`, preferencias y modo claro/oscuro en
+ * `localStorage`, navbar/footer compartidos, carrito, reservas, autenticación REST,
+ * tablero de cocina, panel administrativo, widget de clima (Open-Meteo) y galería Lightbox.
+ *
+ * @module sitio-web-empresa/js/script
+ */
 
 /* ---------- Utilidades ---------- */
+
+/**
+ * URL base del backend REST.
+ * En despliegue unificado (Render o `http://localhost:3000`) resuelve a cadena vacía
+ * (mismo origen HTTPS/HTTP sin CORS). En servidores estáticos locales (Live Server,
+ * `python -m http.server`, etc.) apunta a `http://localhost:3000`.
+ * @type {string}
+ */
 const API_URL = window.FASTFOOD_API_URL || (
   (['localhost', '127.0.0.1', ''].includes(location.hostname) && location.port !== '3000')
     ? 'http://localhost:3000'
     : ''
 );
+
+/**
+ * Atajo para obtener un elemento del DOM por su `id`.
+ * @param {string} id - Atributo `id` del elemento.
+ * @returns {HTMLElement|null} Elemento encontrado o `null`.
+ */
 const $ = id => document.getElementById(id);
+
+/**
+ * Formatea un valor numérico como moneda colombiana (COP) sin decimales.
+ * @param {number|string} n - Valor monetario a formatear.
+ * @returns {string} Cadena formateada (ej. `$ 28.000`).
+ */
 const moneda = n => Number(n).toLocaleString('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 });
+
+/**
+ * Lee y parsea un valor JSON desde `localStorage` con valor de respaldo seguro.
+ * @template T
+ * @param {string} k - Clave almacenada en `localStorage`.
+ * @param {T} def - Valor por defecto si la clave no existe o el JSON es inválido.
+ * @returns {T} Valor recuperado o respaldo.
+ */
 const leer = (k, def) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? def; } catch { return def; } };
+
+/**
+ * Serializa y persiste un valor en `localStorage`.
+ * @param {string} k - Clave de almacenamiento.
+ * @param {*} v - Dato serializable a JSON.
+ * @returns {void}
+ */
 const guardar = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+
+/**
+ * Escapa caracteres especiales HTML para prevenir inyección XSS en plantillas.
+ * @param {*} t - Texto de entrada.
+ * @returns {string} Cadena segura para inserción en HTML.
+ */
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/**
+ * Obtiene el usuario autenticado actualmente en `sessionStorage`.
+ * @returns {{id: number, nombre: string, correo: string, rol: string}|null} Sesión activa o `null`.
+ */
 const sesion = () => { try { return JSON.parse(sessionStorage.getItem('usuarioActivo')); } catch { return null; } };
+
+/**
+ * Guarda la sesión del usuario autenticado en `sessionStorage`.
+ * @param {{id: number, nombre: string, correo: string, rol: string}} u - Datos públicos del usuario.
+ * @returns {void}
+ */
 const guardarSesion = u => sessionStorage.setItem('usuarioActivo', JSON.stringify(u));
+
+/**
+ * Finaliza la sesión activa y redirige a la vista de acceso (`cuenta.html`).
+ * @returns {void}
+ */
 const cerrarSesion = () => { sessionStorage.removeItem('usuarioActivo'); location.href = 'cuenta.html'; };
+
+/**
+ * Retorna el catálogo del menú asegurando compatibilidad con las rutas de imagen locales.
+ * @returns {Array<Object>} Arreglo de platos disponibles.
+ */
 const getMenu = () => {
   const guardado = leer('ff_menu', MENU);
   return guardado.map(item => {
@@ -24,9 +94,21 @@ const getMenu = () => {
     return base ? { ...item, imagen: base.imagen } : item;
   });
 };
+
+/**
+ * Retorna el listado actual de mesas desde `localStorage` o el arreglo semilla `MESAS`.
+ * @returns {Array<Object>} Arreglo de mesas.
+ */
 const getMesas = () => leer('ff_mesas', MESAS);
+
+/** @type {string} Nombre del archivo HTML de la vista actual. */
 const PAGINA = location.pathname.split('/').pop() || 'index.html';
 
+/**
+ * Muestra una notificación flotante (Toast de Bootstrap 5) en la esquina inferior derecha.
+ * @param {string} msg - Mensaje HTML o texto breve a notificar.
+ * @returns {void}
+ */
 function aviso(msg) {
   let c = $('avisos');
   if (!c) { c = document.createElement('div'); c.id = 'avisos'; c.className = 'toast-container position-fixed bottom-0 end-0 p-3'; document.body.appendChild(c); }
@@ -38,6 +120,12 @@ function aviso(msg) {
   t.addEventListener('hidden.bs.toast', () => t.remove());
 }
 
+/**
+ * Verifica que el usuario en sesión posea alguno de los roles permitidos;
+ * en caso contrario redirige a `cuenta.html`.
+ * @param {string[]} roles - Lista de roles autorizados (`'admin'`, `'cocina'`, `'cliente'`).
+ * @returns {boolean} `true` si el acceso está autorizado.
+ */
 function proteger(roles) {
   const s = sesion();
   if (!s || !roles.includes(s.rol)) { location.replace('cuenta.html'); return false; }
@@ -48,10 +136,17 @@ function proteger(roles) {
 if (PAGINA === 'admin.html') proteger(['admin']);
 if (PAGINA === 'cocina.html') proteger(['cocina', 'admin']);
 
+/** @type {Record<string, [string, string]>} Mapa de estados de pedido a etiqueta y color Bootstrap. */
 const ESTADOS = {
   pendiente: ['Pendiente', 'danger'], preparacion: ['En preparación', 'warning'],
   listo: ['Listo', 'success'], entregado: ['Entregado', 'secondary']
 };
+
+/**
+ * Genera el badge HTML correspondiente a un estado de pedido.
+ * @param {'pendiente'|'preparacion'|'listo'|'entregado'} e - Clave de estado.
+ * @returns {string} HTML del badge Bootstrap.
+ */
 const badgeEstado = e => `<span class="badge text-bg-${ESTADOS[e][1]}">${ESTADOS[e][0]}</span>`;
 
 /* ---------- Datos iniciales (una sola vez) ---------- */
@@ -71,7 +166,15 @@ if (!localStorage.getItem('ff_pedidos')) {
 }
 
 /* ---------- Preferencias en localStorage y modo claro/oscuro ---------- */
+
+/** @type {{tema: 'light'|'dark', categoriaMenu: string, categoriaGaleria: string}} Preferencias por defecto. */
 const PREFS_DEFAULT = { tema: 'light', categoriaMenu: 'todas', categoriaGaleria: 'todas' };
+
+/**
+ * Recupera las preferencias del usuario almacenadas en `localStorage`, detectando
+ * el esquema de color del sistema cuando no existe una preferencia previa.
+ * @returns {{tema: 'light'|'dark', categoriaMenu: string, categoriaGaleria: string}} Preferencias activas.
+ */
 const obtenerPreferencias = () => {
   const guardadas = leer('ff_preferencias', null);
   const temaLegado = localStorage.getItem('ff_tema');
@@ -79,12 +182,24 @@ const obtenerPreferencias = () => {
   const tema = (guardadas && guardadas.tema) || temaLegado || temaSistema;
   return { ...PREFS_DEFAULT, ...(guardadas || {}), tema };
 };
+
+/**
+ * Combina y persiste cambios parciales en las preferencias del usuario en `localStorage`.
+ * @param {Partial<{tema: 'light'|'dark', categoriaMenu: string, categoriaGaleria: string}>} cambios - Propiedades a actualizar.
+ * @returns {{tema: 'light'|'dark', categoriaMenu: string, categoriaGaleria: string}} Objeto resultante guardado.
+ */
 const guardarPreferencias = cambios => {
   const nuevas = { ...obtenerPreferencias(), ...cambios };
   guardar('ff_preferencias', nuevas);
   localStorage.setItem('ff_tema', nuevas.tema);
   return nuevas;
 };
+
+/**
+ * Aplica el atributo `data-bs-theme` al documento raíz y sincroniza el botón del navbar.
+ * @param {'light'|'dark'} tema - Tema visual a aplicar.
+ * @returns {void}
+ */
 function aplicarTema(tema) {
   const modo = tema === 'dark' ? 'dark' : 'light';
   document.documentElement.setAttribute('data-bs-theme', modo);
@@ -97,6 +212,12 @@ function aplicarTema(tema) {
     btn.title = esOscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro';
   }
 }
+
+/**
+ * Alterna entre modo claro y modo oscuro, guarda la elección en `localStorage`
+ * y muestra un aviso visual al usuario.
+ * @returns {void}
+ */
 function alternarTema() {
   const actual = document.documentElement.getAttribute('data-bs-theme') === 'dark' ? 'dark' : 'light';
   const siguiente = actual === 'dark' ? 'light' : 'dark';
@@ -141,11 +262,29 @@ aplicarTema(obtenerPreferencias().tema);
 })();
 
 /* ---------- Carrito ---------- */
+
+/**
+ * Obtiene la lista de ítems actualmente en el carrito desde `localStorage`.
+ * @returns {Array<{id: number, cant: number}>} Ítems del carrito.
+ */
 const obtenerCarrito = () => leer('ff_carrito', []);
+
+/**
+ * Actualiza el contador numérico del ícono de carrito en la barra de navegación.
+ * @returns {void}
+ */
 function actualizarContador() {
   const el = $('contadorCarrito');
   if (el) el.textContent = obtenerCarrito().reduce((s, x) => s + x.cant, 0);
 }
+
+/**
+ * Agrega un plato al carrito (o incrementa su cantidad), actualiza `localStorage`
+ * y muestra una notificación Toast.
+ * @param {number} id - Identificador del plato a agregar.
+ * @param {number} [cant=1] - Cantidad de unidades a añadir.
+ * @returns {void}
+ */
 function agregarAlCarrito(id, cant = 1) {
   const c = obtenerCarrito();
   const it = c.find(x => x.id === id);
@@ -159,6 +298,12 @@ actualizarContador();
 
 /* ---------- Tarjeta de plato (inicio y menú) ---------- */
 const COLORES = ['warning', 'success', 'danger'];
+
+/**
+ * Construye el marcado HTML de una tarjeta de plato para las vistas de inicio y menú.
+ * @param {Object} p - Objeto plato del catálogo.
+ * @returns {string} Cadena HTML con la columna y tarjeta Bootstrap.
+ */
 function tarjetaPlato(p) {
   const media = p.imagen
     ? `<img src="${esc(p.imagen)}" alt="${esc(p.nombre)}" class="plato-card-img" loading="lazy">`
@@ -512,6 +657,13 @@ if ($('panelAdmin') && proteger(['admin'])) {
 }
 
 /* ---------- API externa Open-Meteo: Clima en vivo de Mocoa, Putumayo ---------- */
+
+/**
+ * Traduce un código meteorológico estándar WMO devuelto por Open-Meteo
+ * a una descripción legible en español, ícono emoji e indicador de lluvia.
+ * @param {number} codigo - Código numérico WMO (`weather_code`).
+ * @returns {{texto: string, icono: string, lluvia: boolean}} Información climática interpretada.
+ */
 function interpretarClimaWMO(codigo) {
   if (codigo === 0) return { texto: 'Despejado', icono: '☀️', lluvia: false };
   if ([1, 2, 3].includes(codigo)) return { texto: 'Parcialmente nublado', icono: '⛅', lluvia: false };
@@ -522,6 +674,13 @@ function interpretarClimaWMO(codigo) {
   return { texto: 'Clima variable', icono: '🌤️', lluvia: false };
 }
 
+/**
+ * Consulta la API pública Open-Meteo para Mocoa, Putumayo (1.1493, -76.6464)
+ * y renderiza las condiciones actuales con recomendación de terraza o salón interior
+ * en `#widgetClima` (inicio) y `#widgetClimaReserva` (reservas).
+ * @async
+ * @returns {Promise<void>}
+ */
 async function cargarClimaMocoa() {
   const contInicio = $('widgetClima');
   const contReserva = $('widgetClimaReserva');
