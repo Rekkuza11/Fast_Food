@@ -70,6 +70,42 @@ if (!localStorage.getItem('ff_pedidos')) {
   ]);
 }
 
+/* ---------- Preferencias en localStorage y modo claro/oscuro ---------- */
+const PREFS_DEFAULT = { tema: 'light', categoriaMenu: 'todas', categoriaGaleria: 'todas' };
+const obtenerPreferencias = () => {
+  const guardadas = leer('ff_preferencias', null);
+  const temaLegado = localStorage.getItem('ff_tema');
+  const temaSistema = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  const tema = (guardadas && guardadas.tema) || temaLegado || temaSistema;
+  return { ...PREFS_DEFAULT, ...(guardadas || {}), tema };
+};
+const guardarPreferencias = cambios => {
+  const nuevas = { ...obtenerPreferencias(), ...cambios };
+  guardar('ff_preferencias', nuevas);
+  localStorage.setItem('ff_tema', nuevas.tema);
+  return nuevas;
+};
+function aplicarTema(tema) {
+  const modo = tema === 'dark' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-bs-theme', modo);
+  const btn = $('btnTema');
+  if (btn) {
+    const esOscuro = modo === 'dark';
+    btn.innerHTML = esOscuro ? '☀️ <span class="d-lg-none d-xl-inline">Claro</span>' : '🌙 <span class="d-lg-none d-xl-inline">Oscuro</span>';
+    btn.setAttribute('aria-pressed', String(esOscuro));
+    btn.setAttribute('aria-label', esOscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro');
+    btn.title = esOscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro';
+  }
+}
+function alternarTema() {
+  const actual = document.documentElement.getAttribute('data-bs-theme') === 'dark' ? 'dark' : 'light';
+  const siguiente = actual === 'dark' ? 'light' : 'dark';
+  guardarPreferencias({ tema: siguiente });
+  aplicarTema(siguiente);
+  aviso(siguiente === 'dark' ? 'Modo oscuro activado' : 'Modo claro activado');
+}
+aplicarTema(obtenerPreferencias().tema);
+
 /* ---------- Navbar y footer (se pintan en TODAS las páginas) ---------- */
 (function pintarLayout() {
   const s = sesion();
@@ -85,8 +121,11 @@ if (!localStorage.getItem('ff_pedidos')) {
     <div class="collapse navbar-collapse" id="menuPrincipal"><ul class="navbar-nav ms-auto align-items-lg-center">
       ${li('index.html', 'Inicio')}${li('menu.html', 'Menú')}${li('reserva.html', 'Reservas')}${li('galeria.html', 'Galería')}${li('cuenta.html', s ? esc(s.nombre) : 'Mi cuenta')}${cocina}${panelAdmin}
       <li class="nav-item"><a class="nav-link ${activa === 'carrito.html' ? 'active' : ''}" href="carrito.html">🛒 <span class="badge text-bg-primary rounded-pill" id="contadorCarrito">0</span></a></li>
+      <li class="nav-item ms-lg-2 mt-2 mt-lg-0"><button type="button" class="btn btn-outline-light btn-sm ff-btn-tema" id="btnTema" aria-label="Cambiar tema">🌙 Oscuro</button></li>
       ${btnCerrarNav}
     </ul></div></div></nav>`;
+  aplicarTema(obtenerPreferencias().tema);
+  if ($('btnTema')) $('btnTema').onclick = alternarTema;
   if ($('btnSalirNav')) $('btnSalirNav').onclick = cerrarSesion;
   const a = 'link-light link-underline-opacity-0 link-opacity-75-hover';
   $('footer-ff').outerHTML = `
@@ -124,7 +163,7 @@ function tarjetaPlato(p) {
   const media = p.imagen
     ? `<img src="${esc(p.imagen)}" alt="${esc(p.nombre)}" class="plato-card-img" loading="lazy">`
     : `<div class="bg-${COLORES[p.id % 3]}-subtle d-flex align-items-center justify-content-center fs-1" style="height:210px">${p.emoji || '🍽️'}</div>`;
-  return `<div class="col-md-6 col-lg-4"><div class="card border-0 shadow-sm h-100 overflow-hidden">
+  return `<div class="col-md-6 col-lg-4"><div class="card border-0 h-100 overflow-hidden ff-card-hover">
     ${media}
     <div class="card-body d-flex flex-column">
       <h3 class="h6 fw-bold">${esc(p.nombre)}</h3>
@@ -142,17 +181,23 @@ if ($('destacados')) $('destacados').innerHTML = getMenu().slice(0, 3).map(tarje
 
 /* ---------- Menú: buscador y filtros ---------- */
 if ($('listaPlatos')) {
-  let cat = 'todas', txt = '';
+  let cat = obtenerPreferencias().categoriaMenu || 'todas', txt = '';
+  const botonesFiltro = document.querySelectorAll('#filtros button');
+  const actualizarBotones = () => botonesFiltro.forEach(x => {
+    x.className = 'btn btn-sm ' + (x.dataset.cat === cat ? 'btn-dark' : 'btn-outline-dark');
+  });
   const pintar = () => {
     const r = getMenu().filter(p => (cat === 'todas' || p.categoria === cat) && p.nombre.toLowerCase().includes(txt.toLowerCase()));
     $('listaPlatos').innerHTML = r.length ? r.map(tarjetaPlato).join('') : '<p class="text-secondary">No se encontraron platos.</p>';
   };
   $('buscador').addEventListener('input', e => { txt = e.target.value; pintar(); });
-  document.querySelectorAll('#filtros button').forEach(b => b.addEventListener('click', () => {
+  botonesFiltro.forEach(b => b.addEventListener('click', () => {
     cat = b.dataset.cat;
-    document.querySelectorAll('#filtros button').forEach(x => x.className = 'btn btn-sm ' + (x === b ? 'btn-dark' : 'btn-outline-dark'));
+    guardarPreferencias({ categoriaMenu: cat });
+    actualizarBotones();
     pintar();
   }));
+  actualizarBotones();
   pintar();
 }
 
@@ -464,4 +509,146 @@ if ($('panelAdmin') && proteger(['admin'])) {
     guardar('ff_menu', menu); modal.hide(); pintar();
   });
   pintar();
+}
+
+/* ---------- API externa Open-Meteo: Clima en vivo de Mocoa, Putumayo ---------- */
+function interpretarClimaWMO(codigo) {
+  if (codigo === 0) return { texto: 'Despejado', icono: '☀️', lluvia: false };
+  if ([1, 2, 3].includes(codigo)) return { texto: 'Parcialmente nublado', icono: '⛅', lluvia: false };
+  if ([45, 48].includes(codigo)) return { texto: 'Neblina amazónica', icono: '🌫️', lluvia: false };
+  if ([51, 53, 55, 56, 57].includes(codigo)) return { texto: 'Llovizna ligera', icono: '🌦️', lluvia: true };
+  if ([61, 63, 65, 80, 81, 82].includes(codigo)) return { texto: 'Lluvia en Mocoa', icono: '🌧️', lluvia: true };
+  if ([95, 96, 99].includes(codigo)) return { texto: 'Tormenta eléctrica', icono: '⛈️', lluvia: true };
+  return { texto: 'Clima variable', icono: '🌤️', lluvia: false };
+}
+
+async function cargarClimaMocoa() {
+  const contInicio = $('widgetClima');
+  const contReserva = $('widgetClimaReserva');
+  if (!contInicio && !contReserva) return;
+
+  const url = 'https://api.open-meteo.com/v1/forecast?latitude=1.1493&longitude=-76.6464&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&timezone=America%2FBogota';
+  try {
+    const resp = await fetch(url);
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const data = await resp.json();
+    const cur = data.current || {};
+    const temp = Math.round(cur.temperature_2m);
+    const hum = Math.round(cur.relative_humidity_2m);
+    const viento = Math.round(cur.wind_speed_10m);
+    const info = interpretarClimaWMO(cur.weather_code);
+    const recomendacion = info.lluvia
+      ? 'Clima lluvioso: te recomendamos reservar en nuestro salón interior climatizado o pedir a domicilio.'
+      : 'Excelente clima: ideal para disfrutar nuestra terraza al aire libre o el salón principal.';
+
+    if (contInicio) {
+      contInicio.innerHTML = `
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+          <div class="d-flex align-items-center gap-3">
+            <span class="fs-1 lh-1" aria-hidden="true">${info.icono}</span>
+            <div>
+              <div class="d-flex align-items-center gap-2 mb-1">
+                <span class="ff-clima-dot" aria-hidden="true"></span>
+                <span class="small fw-semibold text-uppercase text-secondary">Clima en vivo · Mocoa, Putumayo (Open-Meteo)</span>
+              </div>
+              <p class="mb-0 fw-bold">${temp}°C · ${esc(info.texto)} <span class="fw-normal text-secondary small ms-2">💧 ${hum}% · 💨 ${viento} km/h</span></p>
+              <p class="small text-secondary mb-0">${esc(recomendacion)}</p>
+            </div>
+          </div>
+          <div class="d-flex gap-2">
+            <a href="reserva.html" class="btn btn-primary btn-sm">Reservar ahora</a>
+            <button type="button" class="btn btn-outline-dark btn-sm" id="btnRefrescarClima" title="Actualizar clima">↻</button>
+          </div>
+        </div>`;
+      if ($('btnRefrescarClima')) $('btnRefrescarClima').onclick = cargarClimaMocoa;
+    }
+
+    if (contReserva) {
+      contReserva.innerHTML = `
+        <div class="d-flex align-items-center gap-3">
+          <span class="fs-2 lh-1" aria-hidden="true">${info.icono}</span>
+          <div>
+            <div class="small fw-bold">Mocoa ahora: ${temp}°C · ${esc(info.texto)} <span class="fw-normal text-secondary">(💧 ${hum}%)</span></div>
+            <div class="small text-secondary">${esc(recomendacion)}</div>
+          </div>
+        </div>`;
+    }
+  } catch {
+    const fallback = '<div class="small text-secondary">🌤️ No fue posible consultar Open-Meteo en este momento. Nuestro salón climatizado y terraza están disponibles de 11am a 10pm.</div>';
+    if (contInicio) contInicio.innerHTML = fallback;
+    if (contReserva) contReserva.innerHTML = fallback;
+  }
+}
+cargarClimaMocoa();
+
+/* ---------- Galería interactiva: filtros y modal Lightbox ---------- */
+if ($('gridGaleria')) {
+  const items = Array.from(document.querySelectorAll('#gridGaleria [data-gal-item]'));
+  const botones = Array.from(document.querySelectorAll('#filtrosGaleria button[data-gal-cat]'));
+  const modalEl = $('modalLightbox');
+  const modalLightbox = modalEl && window.bootstrap ? new bootstrap.Modal(modalEl) : null;
+  let catActiva = obtenerPreferencias().categoriaGaleria || 'todas';
+  let visibles = items;
+  let indiceActual = 0;
+
+  const aplicarFiltroGaleria = cat => {
+    catActiva = cat;
+    guardarPreferencias({ categoriaGaleria: cat });
+    botones.forEach(b => {
+      b.className = 'btn btn-sm ' + (b.dataset.galCat === cat ? 'btn-dark' : 'btn-outline-dark');
+    });
+    visibles = [];
+    items.forEach(col => {
+      const coincide = cat === 'todas' || col.dataset.galCat === cat;
+      col.classList.toggle('d-none', !coincide);
+      if (coincide) visibles.push(col);
+    });
+    if ($('contadorGaleria')) {
+      $('contadorGaleria').textContent = `Mostrando ${visibles.length} fotografía${visibles.length === 1 ? '' : 's'}`;
+    }
+  };
+
+  const mostrarEnLightbox = idx => {
+    if (!visibles.length || !modalLightbox) return;
+    indiceActual = (idx + visibles.length) % visibles.length;
+    const fig = visibles[indiceActual].querySelector('figure');
+    const img = fig.querySelector('img');
+    $('lightboxImg').src = img.getAttribute('src');
+    $('lightboxImg').alt = img.getAttribute('alt') || fig.dataset.galTitulo || '';
+    $('lightboxTitulo').textContent = fig.dataset.galTitulo || img.alt || 'Fotografía';
+    $('lightboxCat').textContent = fig.dataset.galCategoria || 'Galería';
+    $('lightboxDesc').textContent = fig.dataset.galDesc || '';
+    $('lightboxContador').textContent = `${indiceActual + 1} / ${visibles.length}`;
+  };
+
+  botones.forEach(b => b.addEventListener('click', () => aplicarFiltroGaleria(b.dataset.galCat)));
+
+  items.forEach(col => {
+    const fig = col.querySelector('figure');
+    const abrir = () => {
+      const pos = visibles.indexOf(col);
+      if (pos === -1 || !modalLightbox) return;
+      mostrarEnLightbox(pos);
+      modalLightbox.show();
+    };
+    fig.addEventListener('click', abrir);
+    fig.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        abrir();
+      }
+    });
+  });
+
+  if ($('lightboxPrev')) $('lightboxPrev').onclick = () => mostrarEnLightbox(indiceActual - 1);
+  if ($('lightboxNext')) $('lightboxNext').onclick = () => mostrarEnLightbox(indiceActual + 1);
+  if (modalEl) {
+    document.addEventListener('keydown', e => {
+      if (!modalEl.classList.contains('show')) return;
+      if (e.key === 'ArrowLeft') mostrarEnLightbox(indiceActual - 1);
+      if (e.key === 'ArrowRight') mostrarEnLightbox(indiceActual + 1);
+    });
+  }
+
+  aplicarFiltroGaleria(catActiva);
 }
