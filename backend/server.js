@@ -9,9 +9,11 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 const DB_PATH = path.join(__dirname, 'fastfood.db');
 const SCHEMA_PATH = path.join(__dirname, 'schema.sql');
+const FRONTEND_DIR = path.join(__dirname, '..', 'sitio-web-empresa');
 
 app.use(cors());
 app.use(express.json());
+app.use(express.static(FRONTEND_DIR));
 
 // Conexión a SQLite
 const db = new sqlite3.Database(DB_PATH, (err) => {
