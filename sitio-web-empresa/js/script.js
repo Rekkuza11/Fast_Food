@@ -195,6 +195,14 @@ const guardarPreferencias = cambios => {
   return nuevas;
 };
 
+/** @type {Record<string, string>} Íconos SVG inline minimalistas y monocromáticos para controles funcionales. */
+const ICONOS = {
+  carrito: '<svg class="ff-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6h15l-1.5 9h-12z"/><path d="M6 6 5 3H2"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>',
+  sol: '<svg class="ff-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>',
+  luna: '<svg class="ff-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
+  actualizar: '<svg class="ff-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>'
+};
+
 /**
  * Aplica el atributo `data-bs-theme` al documento raíz y sincroniza el botón del navbar.
  * @param {'light'|'dark'} tema - Tema visual a aplicar.
@@ -206,7 +214,9 @@ function aplicarTema(tema) {
   const btn = $('btnTema');
   if (btn) {
     const esOscuro = modo === 'dark';
-    btn.innerHTML = esOscuro ? '☀️ <span class="d-lg-none d-xl-inline">Claro</span>' : '🌙 <span class="d-lg-none d-xl-inline">Oscuro</span>';
+    btn.innerHTML = esOscuro
+      ? `${ICONOS.sol}<span class="d-lg-none d-xl-inline">Claro</span>`
+      : `${ICONOS.luna}<span class="d-lg-none d-xl-inline">Oscuro</span>`;
     btn.setAttribute('aria-pressed', String(esOscuro));
     btn.setAttribute('aria-label', esOscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro');
     btn.title = esOscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro';
@@ -237,12 +247,12 @@ aplicarTema(obtenerPreferencias().tema);
   const btnCerrarNav = s ? `<li class="nav-item ms-lg-2 mt-2 mt-lg-0"><button type="button" class="btn btn-outline-light btn-sm" id="btnSalirNav">Cerrar sesión</button></li>` : '';
   $('navbar-ff').innerHTML = `
   <nav class="navbar navbar-expand-lg bg-dark" data-bs-theme="dark"><div class="container">
-    <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="index.html"><span class="bg-primary rounded px-2 fs-6">🍔</span> FASTFOOD</a>
+    <a class="navbar-brand fw-bold ff-brand" href="index.html">FASTFOOD</a>
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menuPrincipal" aria-controls="menuPrincipal" aria-expanded="false" aria-label="Mostrar navegación"><span class="navbar-toggler-icon"></span></button>
     <div class="collapse navbar-collapse" id="menuPrincipal"><ul class="navbar-nav ms-auto align-items-lg-center">
       ${li('index.html', 'Inicio')}${li('menu.html', 'Menú')}${li('reserva.html', 'Reservas')}${li('galeria.html', 'Galería')}${li('cuenta.html', s ? esc(s.nombre) : 'Mi cuenta')}${cocina}${panelAdmin}
-      <li class="nav-item"><a class="nav-link ${activa === 'carrito.html' ? 'active' : ''}" href="carrito.html">🛒 <span class="badge text-bg-primary rounded-pill" id="contadorCarrito">0</span></a></li>
-      <li class="nav-item ms-lg-2 mt-2 mt-lg-0"><button type="button" class="btn btn-outline-light btn-sm ff-btn-tema" id="btnTema" aria-label="Cambiar tema">🌙 Oscuro</button></li>
+      <li class="nav-item"><a class="nav-link d-inline-flex align-items-center gap-1 ${activa === 'carrito.html' ? 'active' : ''}" href="carrito.html" aria-label="Carrito de pedido" title="Tu pedido">${ICONOS.carrito}<span class="badge text-bg-primary rounded-pill" id="contadorCarrito">0</span></a></li>
+      <li class="nav-item ms-lg-2 mt-2 mt-lg-0"><button type="button" class="btn btn-outline-light btn-sm ff-btn-tema" id="btnTema" aria-label="Cambiar tema">Oscuro</button></li>
       ${btnCerrarNav}
     </ul></div></div></nav>`;
   aplicarTema(obtenerPreferencias().tema);
@@ -251,7 +261,7 @@ aplicarTema(obtenerPreferencias().tema);
   const a = 'link-light link-underline-opacity-0 link-opacity-75-hover';
   $('footer-ff').outerHTML = `
   <footer class="bg-dark text-light py-5 mt-5" data-bs-theme="dark"><div class="container"><div class="row g-4">
-    <div class="col-md-3"><strong>🍔 Fastfood</strong><p class="small text-secondary mt-2 mb-0">Sistema web de gestión integral para restaurantes.</p></div>
+    <div class="col-md-3"><strong class="ff-brand">FASTFOOD</strong><p class="small text-secondary mt-2 mb-0">Sistema web de gestión integral para restaurantes.</p></div>
     <div class="col-md-3"><strong>Navegación</strong><ul class="list-unstyled small mt-2">
       <li><a class="${a}" href="index.html">Inicio</a></li><li><a class="${a}" href="menu.html">Menú</a></li><li><a class="${a}" href="reserva.html">Reservas</a></li><li><a class="${a}" href="galeria.html">Galería</a></li><li><a class="${a}" href="nosotros.html">Nosotros</a></li></ul></div>
     <div class="col-md-3"><strong>Contacto</strong><ul class="list-unstyled small text-secondary mt-2">
@@ -297,7 +307,6 @@ function agregarAlCarrito(id, cant = 1) {
 actualizarContador();
 
 /* ---------- Tarjeta de plato (inicio y menú) ---------- */
-const COLORES = ['warning', 'success', 'danger'];
 
 /**
  * Construye el marcado HTML de una tarjeta de plato para las vistas de inicio y menú.
@@ -307,7 +316,7 @@ const COLORES = ['warning', 'success', 'danger'];
 function tarjetaPlato(p) {
   const media = p.imagen
     ? `<img src="${esc(p.imagen)}" alt="${esc(p.nombre)}" class="plato-card-img" loading="lazy">`
-    : `<div class="bg-${COLORES[p.id % 3]}-subtle d-flex align-items-center justify-content-center fs-1" style="height:210px">${p.emoji || '🍽️'}</div>`;
+    : `<div class="bg-body-secondary text-secondary d-flex align-items-center justify-content-center small text-uppercase fw-semibold" style="height:210px;letter-spacing:0.06em">Sin imagen</div>`;
   return `<div class="col-md-6 col-lg-4"><div class="card border-0 h-100 overflow-hidden ff-card-hover">
     ${media}
     <div class="card-body d-flex flex-column">
@@ -352,7 +361,7 @@ if ($('detallePlato')) {
   const p = getMenu().find(x => String(x.id) === id);
   const mediaDetalle = p && p.imagen
     ? `<img src="${esc(p.imagen)}" alt="${esc(p.nombre)}" class="plato-detalle-img shadow-sm" loading="lazy">`
-    : `<div class="bg-warning-subtle rounded-4 d-flex align-items-center justify-content-center" style="height:340px;font-size:120px">${p ? (p.emoji || '🍽️') : ''}</div>`;
+    : `<div class="bg-body-secondary text-secondary rounded-4 d-flex align-items-center justify-content-center small text-uppercase fw-semibold" style="height:340px;letter-spacing:0.06em">Sin imagen disponible</div>`;
   $('detallePlato').innerHTML = p ? `
     <div class="col-md-5">${mediaDetalle}</div>
     <div class="col-md-7">
@@ -377,16 +386,16 @@ function pintarCarrito() {
   const menu = getMenu();
   const c = obtenerCarrito().map(i => ({ ...i, p: menu.find(m => m.id === i.id) })).filter(i => i.p);
   if (!c.length) {
-    cont.innerHTML = '<div class="text-center py-5"><p class="fs-1">🛒</p><p>Tu pedido está vacío.</p><a href="menu.html" class="btn btn-primary">Ir al menú</a></div>';
+    cont.innerHTML = '<div class="text-center py-5"><p class="h5 fw-bold mb-2">Tu pedido está vacío</p><p class="text-secondary mb-4">Explora nuestro menú y agrega los platos que prefieras.</p><a href="menu.html" class="btn btn-primary">Ir al menú</a></div>';
     $('subtotal').textContent = moneda(0);
     return;
   }
   cont.innerHTML = c.map(i => `<div class="card border-0 shadow-sm mb-3"><div class="card-body d-flex align-items-center gap-3 flex-wrap">
-    ${i.p.imagen ? `<img src="${esc(i.p.imagen)}" alt="${esc(i.p.nombre)}" class="carrito-thumb" loading="lazy">` : `<span class="fs-2">${i.p.emoji || '🍽️'}</span>`}
+    ${i.p.imagen ? `<img src="${esc(i.p.imagen)}" alt="${esc(i.p.nombre)}" class="carrito-thumb" loading="lazy">` : `<div class="carrito-thumb bg-body-secondary text-secondary d-flex align-items-center justify-content-center small fw-semibold">${esc(i.p.nombre.slice(0, 2).toUpperCase())}</div>`}
     <div class="flex-grow-1"><strong>${esc(i.p.nombre)}</strong><br><small class="text-secondary">${moneda(i.p.precio)} c/u</small></div>
     <div class="btn-group btn-group-sm"><button class="btn btn-outline-dark" data-act="menos" data-id="${i.id}">−</button><span class="btn btn-light disabled">${i.cant}</span><button class="btn btn-outline-dark" data-act="mas" data-id="${i.id}">+</button></div>
     <strong class="text-end" style="min-width:90px">${moneda(i.p.precio * i.cant)}</strong>
-    <button class="btn btn-sm btn-outline-danger" data-act="quitar" data-id="${i.id}" aria-label="Quitar">🗑️</button></div></div>`).join('');
+    <button class="btn btn-sm btn-outline-danger" data-act="quitar" data-id="${i.id}" aria-label="Eliminar ${esc(i.p.nombre)}">Eliminar</button></div></div>`).join('');
   $('subtotal').textContent = moneda(c.reduce((s, i) => s + i.p.precio * i.cant, 0));
 }
 if ($('itemsCarrito')) {
@@ -567,7 +576,7 @@ if ($('colPendiente') && proteger(['cocina', 'admin'])) {
         <div class="d-flex justify-content-between"><strong>Pedido #${p.id}</strong><small class="text-secondary">${new Date(p.fecha).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })}</small></div>
         <small class="text-secondary">${esc(p.tipo)}</small>
         <ul class="mb-2 mt-2 small">${p.items.map(i => `<li>${i.cant}× ${esc(i.nombre)}</li>`).join('')}</ul>
-        ${p.notas ? `<p class="small fst-italic mb-2">📝 ${esc(p.notas)}</p>` : ''}
+        ${p.notas ? `<p class="small text-secondary fst-italic mb-2"><strong class="fst-normal text-body">Nota:</strong> ${esc(p.notas)}</p>` : ''}
         <button class="btn btn-${SIG[est][2]} btn-sm w-100" data-id="${p.id}">${SIG[est][1]}</button></div></div>`).join('')
         : '<p class="text-secondary small mb-0">Sin pedidos.</p>';
     });
@@ -596,7 +605,7 @@ if ($('panelAdmin') && proteger(['admin'])) {
       ['Insumos por reponer', inv.filter(i => i.cantidad < i.minimo).length]];
     $('kpis').innerHTML = kpi.map(([t, v]) => `<div class="col-6 col-lg-3"><div class="card border-0 shadow-sm text-center p-3"><div class="fs-3 fw-bold">${v}</div><small class="text-secondary">${t}</small></div></div>`).join('');
 
-    $('tablaMenu').innerHTML = menu.map(p => `<tr><td>${p.imagen ? `<img src="${esc(p.imagen)}" alt="${esc(p.nombre)}" class="admin-thumb me-2" loading="lazy">` : `${p.emoji || '🍽️'} `}${esc(p.nombre)}</td><td class="text-capitalize">${esc(p.categoria)}</td><td>${moneda(p.precio)}</td>
+    $('tablaMenu').innerHTML = menu.map(p => `<tr><td>${p.imagen ? `<img src="${esc(p.imagen)}" alt="${esc(p.nombre)}" class="admin-thumb me-2" loading="lazy">` : ''}${esc(p.nombre)}</td><td class="text-capitalize">${esc(p.categoria)}</td><td>${moneda(p.precio)}</td>
       <td class="text-end"><button class="btn btn-sm btn-outline-dark" data-act="editar" data-id="${p.id}">Editar</button> <button class="btn btn-sm btn-outline-danger" data-act="eliminar" data-id="${p.id}">Eliminar</button></td></tr>`).join('');
 
     $('tablaInventario').innerHTML = inv.map((i, n) => `<tr><td>${esc(i.insumo)}</td>
@@ -630,7 +639,7 @@ if ($('panelAdmin') && proteger(['admin'])) {
       const menu = getMenu(), p = menu.find(x => x.id === Number(b.dataset.id));
       if (act === 'eliminar') { if (confirm('¿Eliminar "' + p.nombre + '" del menú?')) { guardar('ff_menu', menu.filter(x => x !== p)); pintar(); } return; }
       $('platoId').value = p.id; $('platoNombre').value = p.nombre; $('platoCat').value = p.categoria; $('platoPrecio').value = p.precio;
-      $('platoEmoji').value = p.emoji || ''; if ($('platoImagen')) $('platoImagen').value = p.imagen || ''; $('platoDesc').value = p.descripcion; $('platoIng').value = (p.ingredientes || []).join(', ');
+      if ($('platoImagen')) $('platoImagen').value = p.imagen || ''; $('platoDesc').value = p.descripcion; $('platoIng').value = (p.ingredientes || []).join(', ');
       $('tituloModal').textContent = 'Editar plato'; modal.show();
     }
     if (act === 'nuevo') { $('formPlato').reset(); $('platoId').value = ''; $('tituloModal').textContent = 'Nuevo plato'; modal.show(); }
@@ -646,7 +655,7 @@ if ($('panelAdmin') && proteger(['admin'])) {
   $('formPlato').addEventListener('submit', e => {
     e.preventDefault();
     const menu = getMenu(), id = Number($('platoId').value);
-    const datos = { nombre: $('platoNombre').value.trim(), categoria: $('platoCat').value, precio: Number($('platoPrecio').value), emoji: $('platoEmoji').value.trim() || '🍽️',
+    const datos = { nombre: $('platoNombre').value.trim(), categoria: $('platoCat').value, precio: Number($('platoPrecio').value),
       imagen: $('platoImagen') ? $('platoImagen').value.trim() : '',
       descripcion: $('platoDesc').value.trim(), ingredientes: $('platoIng').value.split(',').map(x => x.trim()).filter(Boolean) };
     if (id) Object.assign(menu.find(x => x.id === id), datos);
@@ -660,18 +669,18 @@ if ($('panelAdmin') && proteger(['admin'])) {
 
 /**
  * Traduce un código meteorológico estándar WMO devuelto por Open-Meteo
- * a una descripción legible en español, ícono emoji e indicador de lluvia.
+ * a una descripción legible en español y un indicador de lluvia.
  * @param {number} codigo - Código numérico WMO (`weather_code`).
- * @returns {{texto: string, icono: string, lluvia: boolean}} Información climática interpretada.
+ * @returns {{texto: string, lluvia: boolean}} Información climática interpretada.
  */
 function interpretarClimaWMO(codigo) {
-  if (codigo === 0) return { texto: 'Despejado', icono: '☀️', lluvia: false };
-  if ([1, 2, 3].includes(codigo)) return { texto: 'Parcialmente nublado', icono: '⛅', lluvia: false };
-  if ([45, 48].includes(codigo)) return { texto: 'Neblina amazónica', icono: '🌫️', lluvia: false };
-  if ([51, 53, 55, 56, 57].includes(codigo)) return { texto: 'Llovizna ligera', icono: '🌦️', lluvia: true };
-  if ([61, 63, 65, 80, 81, 82].includes(codigo)) return { texto: 'Lluvia en Mocoa', icono: '🌧️', lluvia: true };
-  if ([95, 96, 99].includes(codigo)) return { texto: 'Tormenta eléctrica', icono: '⛈️', lluvia: true };
-  return { texto: 'Clima variable', icono: '🌤️', lluvia: false };
+  if (codigo === 0) return { texto: 'Despejado', lluvia: false };
+  if ([1, 2, 3].includes(codigo)) return { texto: 'Parcialmente nublado', lluvia: false };
+  if ([45, 48].includes(codigo)) return { texto: 'Neblina amazónica', lluvia: false };
+  if ([51, 53, 55, 56, 57].includes(codigo)) return { texto: 'Llovizna ligera', lluvia: true };
+  if ([61, 63, 65, 80, 81, 82].includes(codigo)) return { texto: 'Lluvia en Mocoa', lluvia: true };
+  if ([95, 96, 99].includes(codigo)) return { texto: 'Tormenta eléctrica', lluvia: true };
+  return { texto: 'Clima variable', lluvia: false };
 }
 
 /**
@@ -703,20 +712,17 @@ async function cargarClimaMocoa() {
     if (contInicio) {
       contInicio.innerHTML = `
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
-          <div class="d-flex align-items-center gap-3">
-            <span class="fs-1 lh-1" aria-hidden="true">${info.icono}</span>
-            <div>
-              <div class="d-flex align-items-center gap-2 mb-1">
-                <span class="ff-clima-dot" aria-hidden="true"></span>
-                <span class="small fw-semibold text-uppercase text-secondary">Clima en vivo · Mocoa, Putumayo (Open-Meteo)</span>
-              </div>
-              <p class="mb-0 fw-bold">${temp}°C · ${esc(info.texto)} <span class="fw-normal text-secondary small ms-2">💧 ${hum}% · 💨 ${viento} km/h</span></p>
-              <p class="small text-secondary mb-0">${esc(recomendacion)}</p>
+          <div>
+            <div class="d-flex align-items-center gap-2 mb-1">
+              <span class="ff-clima-dot" aria-hidden="true"></span>
+              <span class="small fw-semibold text-uppercase text-secondary">Clima en vivo · Mocoa, Putumayo (Open-Meteo)</span>
             </div>
+            <p class="mb-0 fw-bold">${temp}°C · ${esc(info.texto)} <span class="fw-normal text-secondary small ms-2">Humedad ${hum}% · Viento ${viento} km/h</span></p>
+            <p class="small text-secondary mb-0">${esc(recomendacion)}</p>
           </div>
           <div class="d-flex gap-2">
             <a href="reserva.html" class="btn btn-primary btn-sm">Reservar ahora</a>
-            <button type="button" class="btn btn-outline-dark btn-sm" id="btnRefrescarClima" title="Actualizar clima">↻</button>
+            <button type="button" class="btn btn-outline-dark btn-sm d-inline-flex align-items-center gap-1" id="btnRefrescarClima" title="Actualizar clima" aria-label="Actualizar clima">${ICONOS.actualizar}<span>Actualizar</span></button>
           </div>
         </div>`;
       if ($('btnRefrescarClima')) $('btnRefrescarClima').onclick = cargarClimaMocoa;
@@ -724,16 +730,13 @@ async function cargarClimaMocoa() {
 
     if (contReserva) {
       contReserva.innerHTML = `
-        <div class="d-flex align-items-center gap-3">
-          <span class="fs-2 lh-1" aria-hidden="true">${info.icono}</span>
-          <div>
-            <div class="small fw-bold">Mocoa ahora: ${temp}°C · ${esc(info.texto)} <span class="fw-normal text-secondary">(💧 ${hum}%)</span></div>
-            <div class="small text-secondary">${esc(recomendacion)}</div>
-          </div>
+        <div>
+          <div class="small fw-bold">Mocoa ahora: ${temp}°C · ${esc(info.texto)} <span class="fw-normal text-secondary">(Humedad ${hum}%)</span></div>
+          <div class="small text-secondary">${esc(recomendacion)}</div>
         </div>`;
     }
   } catch {
-    const fallback = '<div class="small text-secondary">🌤️ No fue posible consultar Open-Meteo en este momento. Nuestro salón climatizado y terraza están disponibles de 11am a 10pm.</div>';
+    const fallback = '<div class="small text-secondary">No fue posible consultar Open-Meteo en este momento. Nuestro salón climatizado y terraza están disponibles de 11am a 10pm.</div>';
     if (contInicio) contInicio.innerHTML = fallback;
     if (contReserva) contReserva.innerHTML = fallback;
   }
